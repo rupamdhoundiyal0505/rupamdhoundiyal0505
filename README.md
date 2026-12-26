@@ -1,4 +1,8 @@
-# Rupam Dhoundiyal
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
+  <img alt="Rupam Dhoundiyal - backend and AI infrastructure. LLM inference cost, latency, caching, routing, self-hosted serving." src="assets/banner-light.svg">
+</picture>
 
 Backend and AI infrastructure. I work on what LLM inference actually costs in production — cache hit rates, routing decisions, time-to-first-token, and the price of serving a model yourself versus paying per token.
 
