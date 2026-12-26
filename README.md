@@ -1,10 +1,10 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
-  <img alt="Rupam Dhoundiyal - AI engineer building safe agents for high-stakes systems. Tool design, capability containment, compliance-aware systems." src="assets/banner-light.svg">
+  <img alt="Rupam Dhoundiyal - AI engineer. The layer between a model and the system it acts on: capability containment, inference cost, decided in code." src="assets/banner-light.svg">
 </picture>
 
-AI engineer. I build agents for systems where a wrong action has consequences you can't take back — tool design, capability containment, and limits enforced in code rather than in prompts.
+AI engineer. I build the layer between a model and the system it acts on — what the model is permitted to do, and what it costs to run it. Both decided in code and measured, rather than asked for in a prompt.
 
 Based in India (UTC+5:30), available for remote work.
 
@@ -16,7 +16,7 @@ An MCP server that exposes a stockbroker account to an LLM. Broker is Fyers, mar
 
 It's a bridge. On one side a model that understands language, on the other an API that understands calls. Translating between them is the easy half. The half worth building is the part that decides, in code, whether a requested action is permitted at all.
 
-**Status: in progress.** The read-only layer and the guardrails are built and tested. Order placement, the agent loop and observability are not written yet.
+**Status: in progress, first complete version in about two weeks.** The read-only layer and the guardrails are built and tested. Order placement, the agent loop and observability are not written yet.
 
 **Auth.** Fyers tokens expire on a fixed 06:30 IST wall-clock boundary rather than a 24-hour TTL — a token minted at 06:29 is dead in sixty seconds. Rotation runs automatically against a 15-day refresh token, with warnings raised from day 12 so a manual re-login never lands mid-session.
 
@@ -34,27 +34,59 @@ The decision function is pure — intent plus a world snapshot in, a decision ou
 
 **Strategy engine.** Strategy logic lives in config as a pure function: candles in, signal out. The backtest harness looks for a parameter plateau rather than a single peak, on the view that a setting which only works at one exact value is luck rather than edge.
 
-### Why this problem
+### llm-gateway — one interface over multiple LLM providers
 
-The broker is the case study, not the identity. The general problem is handing an autonomous model a capability with real consequences and still being able to state precisely what it can and cannot do — and to demonstrate it in tests, without touching anything live. Finance makes that concrete: the blast radius is measurable, and the constraints were written by someone other than me.
+The same position in the stack, measuring a different thing. A gateway between an application and its model providers, instrumented from the first commit so every request carries a cost and a latency.
+
+- Redis-backed semantic cache
+- Model routing across providers by cost, latency, and task
+- Streaming, retries, and fallback between providers
+- Token, cost, and latency instrumentation via Langfuse
+
+**Results**
+
+| Metric | Baseline | With gateway |
+| --- | --- | --- |
+| Cost per 1M tokens | — | — |
+| Cache hit rate | — | — |
+| TTFT p50 / p95 | — | — |
+| Accuracy (LLM-as-judge) | — | — |
+
+Not measured yet, not hidden. These are the four numbers the project exists to move. The table goes up before the numbers do, so there's no question later about which metrics I picked after seeing the results.
+
+**Status: starts after broker-mcp ships.**
+
+### filings-pipeline — the workload llm-gateway is benchmarked against
+
+Corporate filings from the Indian stock exchanges: roughly 2,000 long-context PDFs a day, heavily repetitive in structure and language.
+
+A real workload rather than a synthetic one, which is the point. Repetitive long-context documents are exactly where caching and routing either pay for themselves or don't, so the numbers come out of traffic that behaves like production instead of a benchmark script. A synthetic benchmark can be tuned until the cache looks good; this one can't.
+
+**Status: starts alongside llm-gateway.**
+
+### Why these three
+
+They're the same problem at two ends. An LLM on its own does nothing — it becomes useful, and dangerous, at the moment it's wired to something real. That wiring is where I work.
+
+On one side, what the model is permitted to do: a guard clause that holds whether or not the prompt was well written. On the other, what the model costs to run: a number attached to every request instead of a surprise at the end of the month. Both are decisions that belong in code, where they can be tested, rather than in a prompt, where they can only be hoped for.
+
+Trading is the case study because the constraints are written down by someone other than me and the blast radius is measurable. It isn't the identity.
 
 ## Also here
 
-**[nse_options_bot](https://github.com/rupamdhoundiyal0505/nse_options_bot)** — live signal engine for NSE index options. Consumes Fyers websocket ticks, aggregates them into candles in memory, computes RSI, Supertrend and Bollinger Bands on each candle close, and pushes signals to Telegram. Written for my own use, and the longest-running thing I've built.
+**[nse_options_bot](https://github.com/rupamdhoundiyal0505/nse_options_bot)** — event-driven market data pipeline for NSE index options. Consumes Fyers websocket ticks, aggregates them into candles in memory, computes indicators on each candle close, and dispatches events to a notifier. Written for my own use, and the longest-running thing I've built.
 
 ## Currently learning
 
-- **MCP server design** — which capabilities to expose to a model, and which to withhold
 - **Capability containment** — enforcing agent limits in code, and testing them without a live system
-- **Backtest methodology** — parameter plateaus over curve-fit peaks
+- **Semantic caching and routing** — embedding-based cache keys, and the cases where they return the wrong thing
+- **vLLM internals** — continuous batching, paged attention, and what quantization costs in accuracy
 
 ## Stack
 
-Python, MCP, FastAPI, Postgres, Redis, Docker, pytest.
+Python, MCP, FastAPI, Redis, Postgres, Docker, vLLM, Langfuse, pytest.
 
 ## Contact
 
 - Email — [rupamdhoundiyal47@gmail.com](mailto:rupamdhoundiyal47@gmail.com)
 - X — [@Rupam0517](https://x.com/Rupam0517)
-
-I build the infrastructure — auth, guardrails, tool surfaces, tests. Strategy logic stays entirely with whoever owns it.
